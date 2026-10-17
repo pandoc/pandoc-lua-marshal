@@ -31,7 +31,7 @@ import HsLua
 import Text.Pandoc.Definition (Pandoc (..), Meta (..), nullMeta)
 import Text.Pandoc.Lua.Marshal.Block (peekBlocksFuzzy, pushBlocks)
 import Text.Pandoc.Lua.Marshal.Filter
-import Text.Pandoc.Lua.Marshal.MetaValue (peekMetaValue, pushMetaValue)
+import Text.Pandoc.Lua.Marshal.MetaValue (peekMetaMap, pushMetaMap)
 import Text.Pandoc.Lua.Marshal.Shared (walkBlocksAndInlines)
 import Text.Pandoc.Lua.Walk (applyStraight)
 import Text.Pandoc.Walk (Walkable (walk))
@@ -97,14 +97,14 @@ typePandoc = deftype "Pandoc"
 -- | Pushes a 'Meta' value as a string-indexed table.
 pushMeta :: LuaError e => Pusher e Meta
 pushMeta (Meta mmap) = do
-  pushMap pushText pushMetaValue mmap
+  pushMetaMap mmap
   _ <- newmetatable "Meta"
   setmetatable (nth 2)
 
 -- | Retrieves a 'Meta' value from a string-indexed table.
 peekMeta :: LuaError e => Peeker e Meta
 peekMeta idx = retrieving "Meta" $
-  Meta <$!> peekMap peekText peekMetaValue idx
+  Meta <$!> peekMetaMap idx
 
 -- | Constructor function for 'Pandoc' values.
 mkPandoc :: LuaError e => DocumentedFunction e

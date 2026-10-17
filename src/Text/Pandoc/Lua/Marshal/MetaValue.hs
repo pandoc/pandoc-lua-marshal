@@ -12,6 +12,8 @@ Marshaling/unmarshaling functions of 'MetaValue' elements.
 module Text.Pandoc.Lua.Marshal.MetaValue
   ( peekMetaValue
   , pushMetaValue
+  , peekMetaMap
+  , pushMetaMap
   , metaValueConstructors
   ) where
 
@@ -23,7 +25,9 @@ import Text.Pandoc.Lua.Marshal.Block
 import Text.Pandoc.Lua.Marshal.Inline
   ( peekInline, peekInlines, peekInlinesFuzzy, pushInlines )
 import Text.Pandoc.Lua.Marshal.List (pushPandocList)
+import Text.Pandoc.Lua.Marshal.OrderedMap (peekOrderedMap, pushOrderedMap)
 import Text.Pandoc.Definition (MetaValue (..))
+import qualified Data.HashMap.Strict.InsOrd as OM
 import qualified Data.Text as T
 
 -- | Push a 'MetaValue' element to the top of the Lua stack.
@@ -33,7 +37,7 @@ pushMetaValue = \case
   MetaBool bool     -> pushBool bool
   MetaInlines inlns -> pushInlines inlns
   MetaList metalist -> pushPandocList pushMetaValue metalist
-  MetaMap metamap   -> pushMap pushText pushMetaValue metamap
+  MetaMap metamap   -> pushMetaMap metamap
   MetaString t      -> pushText t
 
 -- | Retrieves the value at the given stack index as 'MetaValue'.
@@ -63,7 +67,7 @@ peekMetaValue = retrieving "MetaValue" . \idx -> do
         -- no meta value tag given, try to guess.
         len <- liftLua $ rawlen idx
         if len <= 0
-          then MetaMap <$!> peekMap peekText peekMetaValue idx
+          then MetaMap <$!> peekMetaMap idx
           else  (MetaInlines <$!> peekInlines idx)
             <|> (MetaBlocks <$!> peekBlocks idx)
             <|> (MetaList <$!> peekList peekMetaValue idx)
@@ -117,7 +121,7 @@ metaValueConstructors =
 
   , defun "MetaMap"
     ### liftPure MetaMap
-    <#> parameter (peekMap peekText peekMetaValue) "table" "key_value_map"
+    <#> parameter peekMetaMap "table" "key_value_map"
           "a string-indexed map of meta values"
     =#> functionResult pushMetaValue "table" "map of meta values"
     #? T.unlines
@@ -136,3 +140,14 @@ metaValueConstructors =
     , "for completeness."
     ]
   ]
+
+-- | Push a map of meta values as a string-indexed table, recording the
+-- order of its keys for 'peekMetaMap' to restore.
+pushMetaMap :: LuaError e => Pusher e (OM.InsOrdHashMap T.Text MetaValue)
+pushMetaMap = pushOrderedMap pushMetaValue
+
+-- | Retrieve a map of meta values from a string-indexed table. Keys
+-- whose order was recorded by 'pushMetaMap' come first, in that order,
+-- followed by any other keys in sorted order.
+peekMetaMap :: LuaError e => Peeker e (OM.InsOrdHashMap T.Text MetaValue)
+peekMetaMap = peekOrderedMap peekMetaValue

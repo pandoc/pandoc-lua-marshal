@@ -6,6 +6,19 @@
 
 Released 2026-11-11.
 
+  * Metadata maps keep the order of their keys when passed through
+    Lua. Lua tables do not keep the order of their keys, so the order
+    is recorded separately, in a registry table with weak keys. Keys
+    added to a table in Lua come after the recorded keys, in sorted
+    order.
+
+  * New module `Text.Pandoc.Lua.Marshal.OrderedMap`, exporting
+    `pushOrderedMap` and `peekOrderedMap`, which marshal ordered,
+    string-indexed maps (`InsOrdHashMap Text v`) with any value type, keeping
+    the order of their keys.
+
+  * Require pandoc-types 1.24.
+
   * Allow singleton TableBody as list of table bodies.
 
     It's now possible to pass a bare TableBody value whenever a
