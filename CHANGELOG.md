@@ -4,7 +4,7 @@
 
 ## 0.3.3
 
-Release pending.
+Released 2026-11-11.
 
   * Allow singleton TableBody as list of table bodies.
 
@@ -21,7 +21,7 @@ Release pending.
     un-breaks the use of this function within the *Peek* monad and
     will result in better error messages in some cases.
 
-  * Allow QuickCheck 2.18.
+  * Raise upper bound for aeson, QuickCheck
 
 ## 0.3.2.1
 
