@@ -15,7 +15,11 @@ Released 2026-11-11.
   * New module `Text.Pandoc.Lua.Marshal.OrderedMap`, exporting
     `pushOrderedMap` and `peekOrderedMap`, which marshal ordered,
     string-indexed maps (`InsOrdHashMap Text v`) with any value type, keeping
-    the order of their keys.
+    the order of their keys, and `pushOrderedPairs` and
+    `peekOrderedPairs`, which do the same for lists of key/value pairs.
+
+  * `pushMetaMap` and `peekMetaMap` now work with `MetaFields MetaValue`
+    (from pandoc-types) [API change].
 
   * Require pandoc-types 1.24.
 

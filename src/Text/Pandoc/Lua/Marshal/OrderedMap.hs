@@ -12,9 +12,12 @@ the order is recorded separately, in a registry table with weak keys.
 module Text.Pandoc.Lua.Marshal.OrderedMap
   ( pushOrderedMap
   , peekOrderedMap
+  , pushOrderedPairs
+  , peekOrderedPairs
   ) where
 
 import Control.Applicative ((<|>))
+import Control.Monad ((<$!>))
 import Data.List (nub)
 import HsLua
 import qualified Data.Map as M
@@ -24,8 +27,18 @@ import qualified Data.Text as T
 -- | Push an ordered map as a string-indexed table, recording the order
 -- of its keys for 'peekOrderedMap' to restore.
 pushOrderedMap :: LuaError e => Pusher e v -> Pusher e (OM.InsOrdHashMap T.Text v)
-pushOrderedMap pushVal m = do
-  let kvs = OM.toList m
+pushOrderedMap pushVal = pushOrderedPairs pushVal . OM.toList
+
+-- | Retrieve an ordered map from a string-indexed table. Keys whose
+-- order was recorded by 'pushOrderedMap' come first, in that order,
+-- followed by any other keys in sorted order.
+peekOrderedMap :: LuaError e => Peeker e v -> Peeker e (OM.InsOrdHashMap T.Text v)
+peekOrderedMap peekVal idx = OM.fromList <$!> peekOrderedPairs peekVal idx
+
+-- | Push a list of key/value pairs as a string-indexed table, recording
+-- the order of the keys for 'peekOrderedPairs' to restore.
+pushOrderedPairs :: LuaError e => Pusher e v -> Pusher e [(T.Text, v)]
+pushOrderedPairs pushVal kvs = do
   pushKeyValuePairs pushText pushVal kvs
   pushKeyOrderTable
   pushvalue (nth 2)
@@ -33,16 +46,16 @@ pushOrderedMap pushVal m = do
   rawset (nth 3)
   pop 1
 
--- | Retrieve an ordered map from a string-indexed table. Keys whose
--- order was recorded by 'pushOrderedMap' come first, in that order,
--- followed by any other keys in sorted order.
-peekOrderedMap :: LuaError e => Peeker e v -> Peeker e (OM.InsOrdHashMap T.Text v)
-peekOrderedMap peekVal idx = do
+-- | Retrieve a list of key/value pairs from a string-indexed table.
+-- Keys whose order was recorded by 'pushOrderedPairs' come first, in
+-- that order, followed by any other keys in sorted order.
+peekOrderedPairs :: LuaError e => Peeker e v -> Peeker e [(T.Text, v)]
+peekOrderedPairs peekVal idx = do
   m <- peekMap peekText peekVal idx
   order <- peekKeyOrder idx
   let known = [ (k, v) | k <- nub order, Just v <- [M.lookup k m] ]
       others = [ (k, v) | (k, v) <- M.toList m, k `notElem` order ]
-  return $! OM.fromList (known ++ others)
+  return $! known ++ others
 
 -- | The recorded key order of the table at the given index, if any.
 peekKeyOrder :: LuaError e => Peeker e [T.Text]

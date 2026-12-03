@@ -25,9 +25,9 @@ import Text.Pandoc.Lua.Marshal.Block
 import Text.Pandoc.Lua.Marshal.Inline
   ( peekInline, peekInlines, peekInlinesFuzzy, pushInlines )
 import Text.Pandoc.Lua.Marshal.List (pushPandocList)
-import Text.Pandoc.Lua.Marshal.OrderedMap (peekOrderedMap, pushOrderedMap)
-import Text.Pandoc.Definition (MetaValue (..))
-import qualified Data.HashMap.Strict.InsOrd as OM
+import Text.Pandoc.Lua.Marshal.OrderedMap (peekOrderedPairs, pushOrderedPairs)
+import Text.Pandoc.Definition (MetaFields, MetaValue (..))
+import qualified Text.Pandoc.MetaFields as MF
 import qualified Data.Text as T
 
 -- | Push a 'MetaValue' element to the top of the Lua stack.
@@ -143,11 +143,11 @@ metaValueConstructors =
 
 -- | Push a map of meta values as a string-indexed table, recording the
 -- order of its keys for 'peekMetaMap' to restore.
-pushMetaMap :: LuaError e => Pusher e (OM.InsOrdHashMap T.Text MetaValue)
-pushMetaMap = pushOrderedMap pushMetaValue
+pushMetaMap :: LuaError e => Pusher e (MetaFields MetaValue)
+pushMetaMap = pushOrderedPairs pushMetaValue . MF.toList
 
 -- | Retrieve a map of meta values from a string-indexed table. Keys
 -- whose order was recorded by 'pushMetaMap' come first, in that order,
 -- followed by any other keys in sorted order.
-peekMetaMap :: LuaError e => Peeker e (OM.InsOrdHashMap T.Text MetaValue)
-peekMetaMap = peekOrderedMap peekMetaValue
+peekMetaMap :: LuaError e => Peeker e (MetaFields MetaValue)
+peekMetaMap idx = MF.fromList <$!> peekOrderedPairs peekMetaValue idx
