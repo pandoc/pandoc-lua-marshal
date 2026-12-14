@@ -2,6 +2,24 @@
 
 `pandoc-lua-marshal` uses [PVP Versioning][].
 
+## 0.4
+
+Released 2026-12-14.
+
+  * Adapt to MetaFields newtype in pandoc-types. pandoc-types now
+    wraps the fields of `Meta` and `MetaMap` in an abstract
+    `MetaFields` type. `pushMetaMap` and `peekMetaMap` now work with
+    `MetaFields MetaValue` [API change].
+
+  * Add a new module Text.Pandoc.Lua.Marshal.OrderedMap, which keep
+    the order of keys of a list of key/value pairs passed through Lua.
+    The new module exports `pushOrderedMap` and `peekOrderedMap`,
+    which keep the order of keys of any OMap Text v passed through
+    Lua, as well as `pushOrderedPairs` and `peekOrderedPairs`.
+    `pushMetaMap` and `peekMetaMap` now use them.
+
+  * Require pandoc-types 1.24.
+
 ## 0.3.3
 
 Released 2026-11-11.
